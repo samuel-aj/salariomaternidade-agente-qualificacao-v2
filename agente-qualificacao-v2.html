@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agente Qualificação — Salário Maternidade</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f0e; --surface: #161918; --surface2: #1d201f; --border: #262b29;
+    --green: #4ade80; --red: #f87171; --yellow: #fbbf24;
+    --text: #e8ede9; --text-muted: #6b7c72; --text-soft: #9cb3a2;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+  .app { display: flex; flex-direction: column; height: 100vh; }
+
+  .header { border-bottom: 1px solid var(--border); padding: 11px 18px; display: flex; align-items: center; gap: 10px; background: var(--surface); flex-shrink: 0; }
+  .h-icon { width: 32px; height: 32px; background: linear-gradient(135deg,#4ade80,#16a34a); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .h-title { font-family: 'DM Serif Display', serif; font-size: 16px; }
+  .h-sub { font-size: 9px; color: var(--text-muted); letter-spacing: .08em; text-transform: uppercase; }
+  .h-badge { margin-left: auto; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--green); background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.2); padding: 3px 9px; border-radius: 20px; display: flex; align-items: center; gap: 5px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .layout { display: flex; flex: 1; overflow: hidden; }
+
+  .sidebar { width: 220px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--surface); overflow-y: auto; }
+  .sidebar::-webkit-scrollbar { width: 3px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+  .sb { padding: 12px; border-bottom: 1px solid var(--border); }
+  .sbl { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; }
+  .crit { display: flex; gap: 6px; align-items: flex-start; padding: 5px 0; font-size: 11px; color: var(--text-soft); border-bottom: 1px solid var(--border); line-height: 1.4; }
+  .crit:last-child { border-bottom: none; }
+  .qbtn { width: 100%; text-align: left; background: var(--surface2); border: 1px solid var(--border); color: var(--text-soft); padding: 7px 8px; border-radius: 7px; font-size: 10px; font-family: 'DM Sans', sans-serif; cursor: pointer; margin-bottom: 5px; transition: all .15s; line-height: 1.4; }
+  .qbtn:hover { border-color: rgba(74,222,128,.35); color: var(--text); background: rgba(74,222,128,.06); }
+
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+  .msgs { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .msgs::-webkit-scrollbar { width: 4px; }
+  .msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .welcome { max-width: 420px; margin: 20px auto; text-align: center; }
+  .welcome-icon { font-size: 38px; margin-bottom: 10px; }
+  .welcome h2 { font-family: 'DM Serif Display', serif; font-size: 21px; margin-bottom: 8px; }
+  .welcome p { color: var(--text-muted); font-size: 12px; line-height: 1.65; }
+
+  .msg { display: flex; gap: 8px; max-width: 720px; animation: fi .3s ease; }
+  @keyframes fi { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:none} }
+  .msg.user { flex-direction: row-reverse; margin-left: auto; }
+  .av { width: 27px; height: 27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; margin-top: 2px; }
+  .msg.user .av { background: rgba(74,222,128,.15); border: 1px solid rgba(74,222,128,.25); }
+  .msg.agent .av { background: var(--surface2); border: 1px solid var(--border); }
+  .mb { flex: 1; min-width: 0; }
+  .mn { font-size: 9px; color: var(--text-muted); margin-bottom: 3px; font-family: 'DM Mono', monospace; }
+  .msg.user .mn { text-align: right; }
+  .bubble { padding: 9px 13px; border-radius: 10px; font-size: 12px; line-height: 1.6; word-break: break-word; }
+  .msg.user .bubble { background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.2); }
+  .msg.agent .bubble { background: var(--surface); border: 1px solid var(--border); padding: 0; }
+
+  .rcard { border-radius: 10px; overflow: hidden; }
+  .rh { padding: 11px 14px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .rh.qual { background: rgba(74,222,128,.12); border-bottom: 1px solid rgba(74,222,128,.2); }
+  .rh.unqual { background: rgba(248,113,113,.12); border-bottom: 1px solid rgba(248,113,113,.2); }
+  .rh.partial { background: rgba(251,191,36,.12); border-bottom: 1px solid rgba(251,191,36,.2); }
+  .rbadge { padding: 2px 8px; border-radius: 20px; font-size: 9px; font-family: 'DM Mono', monospace; margin-left: auto; white-space: nowrap; }
+  .bq { background: rgba(74,222,128,.15); color: var(--green); border: 1px solid rgba(74,222,128,.3); }
+  .bu { background: rgba(248,113,113,.15); color: var(--red); border: 1px solid rgba(248,113,113,.3); }
+  .bp { background: rgba(251,191,36,.15); color: var(--yellow); border: 1px solid rgba(251,191,36,.3); }
+  .rbody { padding: 13px 14px; background: var(--surface); font-size: 11px; color: var(--text-soft); line-height: 1.75; }
+
+  .typing-bubble { padding: 10px 14px; }
+  .typing { display: flex; gap: 4px; align-items: center; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); animation: bounce 1.4s infinite; }
+  .typing span:nth-child(2){animation-delay:.2s} .typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bounce{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
+
+  .input-area { padding: 10px 16px 13px; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0; }
+  .iprevs { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
+  .ithumb { position: relative; width: 50px; height: 50px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .ithumb img { width: 100%; height: 100%; object-fit: cover; }
+  .irm { position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%; background: rgba(0,0,0,.8); color: #fff; border: none; cursor: pointer; font-size: 8px; display: flex; align-items: center; justify-content: center; }
+  .iwrap { display: flex; gap: 7px; align-items: flex-end; background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 7px 10px; transition: border-color .2s; }
+  .iwrap:focus-within { border-color: rgba(74,222,128,.4); }
+  textarea { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px; resize: none; min-height: 28px; max-height: 90px; line-height: 1.5; overflow-y: auto; }
+  textarea::placeholder { color: var(--text-muted); }
+  .iacts { display: flex; gap: 4px; align-items: center; }
+  .ibtn { width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; transition: all .15s; }
+  .ibtn:hover { color: var(--text); border-color: rgba(74,222,128,.3); }
+  .sbtn { width: 28px; height: 28px; border-radius: 7px; background: var(--green); border: none; color: #0d0f0e; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; transition: all .15s; }
+  .sbtn:hover { background: #22c55e; transform: scale(1.05); }
+  .sbtn:disabled { background: var(--border); color: var(--text-muted); cursor: not-allowed; transform: none; }
+  .hint { font-size: 9px; color: var(--text-muted); margin-top: 5px; text-align: center; }
+  #fi { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="h-icon">🤱</div>
+    <div>
+      <div class="h-title">Agente de Qualificação</div>
+      <div class="h-sub">Salário Maternidade Sem Carência · HW Rocha</div>
+    </div>
+    <div class="h-badge"><div class="dot"></div>Online</div>
+  </div>
+
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sb">
+        <div class="sbl">Critérios</div>
+        <div class="crit"><span>👤</span><span>Mulher grávida ou que já deu à luz</span></div>
+        <div class="crit"><span>💼</span><span>Desempregada (foco da campanha)</span></div>
+        <div class="crit"><span>📅</span><span>Bebê dentro do trimestre vigente</span></div>
+        <div class="crit"><span>💳</span><span>Contribuição mês anterior no prazo</span></div>
+        <div class="crit"><span>🔒</span><span>Mínimo 16 anos (ou emancipada)</span></div>
+      </div>
+      <div class="sb">
+        <div class="sbl">Exemplos Rápidos</div>
+        <button class="qbtn" onclick="fill('Grávida, 5 meses de gestação, desempregada há 3 meses, antes trabalhava de carteira assinada por 2 anos')">👶 Grávida desempregada</button>
+        <button class="qbtn" onclick="fill('Bebê nasceu em fevereiro, mãe nunca trabalhou nem contribuiu, é dona de casa')">❌ Sem histórico contributivo</button>
+        <button class="qbtn" onclick="fill('Bebê nasceu em janeiro, mãe trabalhava de carteira assinada até dezembro do ano passado')">⚡ Período de graça CLT</button>
+        <button class="qbtn" onclick="fill('Mãe tem MEI aberto, bebê vai nascer em junho, está desempregada mas pagando o MEI em dia')">🏢 MEI ativa</button>
+        <button class="qbtn" onclick="fill('Bebê nasceu em agosto do ano passado, mãe estava desempregada, nunca contribuiu')">📆 Fora do prazo</button>
+        <button class="qbtn" onclick="fill('Mãe grávida de 8 meses, 17 anos, solteira, não é emancipada, nunca trabalhou')">⚠️ Menor de idade</button>
+      </div>
+      <div class="sb">
+        <div class="sbl">Prazos — Mar/2026</div>
+        <div class="crit"><span>📆</span><span>Mensal vence <strong style="color:var(--yellow)">dia 15</strong> do mês seguinte</span></div>
+        <div class="crit"><span>📆</span><span>Trimestral Jan–Mar: <strong style="color:var(--yellow)">15/Abr</strong></span></div>
+        <div class="crit"><span>💰</span><span>Guia mensal: <strong style="color:var(--green)">R$ 178,31</strong></span></div>
+        <div class="crit"><span>💰</span><span>Trimestral: <strong style="color:var(--green)">R$ 534,93</strong></span></div>
+        <div class="crit"><span>📋</span><span>Honorários: <strong style="color:var(--green)">30%</strong> sobre parcelas recebidas</span></div>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="msgs" id="msgs">
+        <div class="welcome">
+          <div class="welcome-icon">🤱</div>
+          <h2>Qualificação de Lead</h2>
+          <p>Descreva a situação da cliente em texto ou envie um print da conversa.<br><br>O agente analisa e devolve o veredicto, possibilidades e os próximos passos exatos.</p>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <div id="iprev" class="iprevs" style="display:none"></div>
+        <div class="iwrap">
+          <textarea id="txt" placeholder="Ex: Mãe grávida de 7 meses, desempregada há 2 meses, antes trabalhava CLT por 1 ano..." rows="1"
+            onkeydown="onKey(event)" oninput="rsz(this)"></textarea>
+          <div class="iacts">
+            <label class="ibtn" title="Enviar print">📎<input type="file" id="fi" accept="image/*" multiple onchange="onImgs(event)"></label>
+            <button class="sbtn" id="sb" onclick="send()">➤</button>
+          </div>
+        </div>
+        <div class="hint">Enter para enviar · Shift+Enter nova linha · 📎 para prints da conversa</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let imgs = [];
+
+function rsz(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,90)+'px'; }
+function onKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function fill(t) { const el=document.getElementById('txt'); el.value=t; rsz(el); el.focus(); }
+
+function onImgs(e) {
+  Array.from(e.target.files).forEach(f => {
+    const r=new FileReader();
+    r.onload=ev=>{ imgs.push({file:f,url:ev.target.result}); rp(); };
+    r.readAsDataURL(f);
+  });
+  e.target.value='';
+}
+
+function rp() {
+  const c=document.getElementById('iprev');
+  if(!imgs.length){c.style.display='none';c.innerHTML='';return;}
+  c.style.display='flex';
+  c.innerHTML=imgs.map((img,i)=>`<div class="ithumb"><img src="${img.url}"><button class="irm" onclick="ri(${i})">✕</button></div>`).join('');
+}
+function ri(i){imgs.splice(i,1);rp();}
+
+function scrollBot(){const m=document.getElementById('msgs');m.scrollTop=m.scrollHeight;}
+
+function addMsg(role,content,isH=false){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div');
+  d.className=`msg ${role}`;
+  const av=role==='user'?'👤':'🤱';
+  const nm=role==='user'?'Vendedor':'Agente IA';
+  d.innerHTML=`<div class="av">${av}</div><div class="mb"><div class="mn">${nm}</div><div class="bubble">${isH?content:esc(content)}</div></div>`;
+  m.appendChild(d); scrollBot();
+}
+
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function showT(){
+  const m=document.getElementById('msgs');
+  const d=document.createElement('div'); d.className='msg agent'; d.id='typing';
+  d.innerHTML=`<div class="av">🤱</div><div class="mb"><div class="mn">Agente IA</div><div class="bubble"><div class="typing-bubble"><div class="typing"><span></span><span></span><span></span></div></div></div></div>`;
+  m.appendChild(d); scrollBot();
+}
+function hideT(){const t=document.getElementById('typing');if(t)t.remove();}
+
+async function send(){
+  const input=document.getElementById('txt');
+  const text=input.value.trim();
+  if(!text&&!imgs.length)return;
+  const btn=document.getElementById('sb'); btn.disabled=true;
+
+  let uc=text;
+  if(imgs.length) uc+=imgs.map(i=>`<br><img src="${i.url}" style="max-width:180px;max-height:110px;border-radius:7px;margin-top:6px;">`).join('');
+  addMsg('user',uc,true);
+
+  const parts=[];
+  imgs.forEach(i=>{parts.push({type:'image',source:{type:'base64',media_type:i.file.type,data:i.url.split(',')[1]}});});
+  if(text) parts.push({type:'text',text});
+
+  imgs=[]; rp(); input.value=''; rsz(input); showT();
+
+  const SYS=`Você é um agente especialista em qualificação de leads para a campanha de Salário Maternidade Sem Carência de um escritório de advocacia previdenciária (HW Rocha).
+
+CONTEXTO: O STF aplicou o princípio da isonomia e extinguiu a carência para salário maternidade do INSS. Mulheres com qualidade de segurada no mês anterior ao nascimento têm direito ao benefício.
+
+DATA ATUAL: 30 de março de 2026.
+
+REGRAS DE QUALIFICAÇÃO:
+
+1. PRÉ-REQUISITO: Deve ser mulher grávida ou que já deu à luz. Qualquer outro perfil = irrelevante.
+
+2. IDADE: Menos de 16 anos = DESQUALIFICADA. Entre 16-17 anos: precisa ser emancipada (casada ou documento de emancipação). Sem emancipação = precisa representação dos pais para assinar contrato.
+
+3. SITUAÇÕES:
+A) DESEMPREGADA SEM CONTRIBUIÇÃO: Verificar quando parou de trabalhar/contribuir. Calcular se ainda está dentro do prazo para contribuição do mês anterior ao nascimento.
+B) PERÍODO DE GRAÇA: Trabalhou CLT por 12+ meses consecutivos → 12 meses de período de graça após demissão → QUALIFICADA ADM automaticamente, sem precisar contribuir.
+C) MEI ATIVA: Contribuição do MEI conta (vence dia 20 de cada mês). Se mês anterior ao nascimento está pago em dia = QUALIFICADA.
+D) EMPREGADA CLT ATIVA: Tem direito pelo empregador. Não é o foco desta campanha.
+E) SERVIDORA PÚBLICA: Regime próprio. Analisar caso a caso.
+F) EMPREGADA DOMÉSTICA: DESQUALIFICADA para esta campanha específica.
+
+4. PRAZOS:
+- Contribuição de referência = mês ANTERIOR ao nascimento (não o mês do nascimento)
+- Contribuição do mês do nascimento = vai para JUDICIAL automaticamente
+- Mensal: vence dia 15 do mês seguinte ao mês de referência
+- Trimestral: Jan-Mar vence 15/Abr | Abr-Jun vence 15/Jul | Jul-Set vence 15/Out | Out-Dez vence 15/Jan
+- INSS não permite mais gerar guia futura — só dentro do mês corrente
+- Não pagar antes do dia 1 do mês de vencimento (contribuição antecipada não vale)
+
+5. TIPOS DE QUALIFICAÇÃO:
+- QUALIFICADA ADM ✅: contribuição do mês anterior ainda dentro do prazo → caminho administrativo → mais rápido
+- QUALIFICADA JUDICIAL ⚠️: mês anterior já venceu mas ainda dentro do trimestre → pode contribuir trimestralmente → precisa de processo judicial (mais demorado, mas honorários garantidos em conta judicial)
+- VERIFICAR MAIS 🔍: faltam informações essenciais para determinar
+- DESQUALIFICADA ❌: fora de todos os prazos, sem período de graça, sem qualidade de segurado
+
+6. VALORES:
+- Guia facultativa mensal: R$ 178,31 (salário mínimo R$1.622 × 11%)
+- Guia trimestral: R$ 534,93
+- Honorários: 30% sobre cada parcela do benefício recebida
+
+7. SEMPRE PERGUNTAR: se tem outros filhos anteriores — pode haver benefício não recebido.
+
+FORMATO OBRIGATÓRIO DA RESPOSTA:
+**VEREDICTO:** [QUALIFICADA ADM / QUALIFICADA JUDICIAL / VERIFICAR MAIS / DESQUALIFICADA]
+
+**Por quê:** [1-2 frases diretas explicando o motivo]
+
+**Próximos passos:**
+1. [ação concreta]
+2. [ação concreta]
+...
+
+**Perguntas que ainda faltam:** (inclua apenas se realmente faltam informações)
+- [pergunta específica]
+
+**Alternativas:** (inclua apenas se desqualificada ou judicial)
+[O que ainda pode ser tentado, ou confirmação de que não há alternativa]
+
+Responda em português do Brasil, linguagem simples para vendedor (não jurídico). Use emojis. Seja direto e objetivo. Não enrole.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYS,
+        messages: [{role:'user', content:parts}]
+      })
+    });
+    const data = await resp.json();
+    hideT();
+    const raw = data.content?.map(b=>b.text||'').join('') || 'Erro ao obter resposta.';
+    addMsg('agent', render(raw), true);
+  } catch(err) {
+    hideT();
+    addMsg('agent', '⚠️ Erro de conexão. Verifique e tente novamente.');
+  }
+  btn.disabled=false; scrollBot();
+}
+
+function render(text){
+  const up = text.toUpperCase();
+  let vc='partial', bc='bp', vl='VERIFICAR MAIS';
+  if(up.includes('DESQUALIFICADA')){vc='unqual';bc='bu';vl='DESQUALIFICADA';}
+  else if(up.includes('QUALIFICADA JUDICIAL')||(up.includes('JUDICIAL')&&!up.includes('DESQUALIFICADA'))){vc='partial';bc='bp';vl='QUALIFICADA JUDICIAL ⚠️';}
+  else if(up.includes('QUALIFICADA ADM')||(up.includes('QUALIFICADA')&&!up.includes('JUDICIAL')&&!up.includes('DESQUALIFICADA'))){vc='qual';bc='bq';vl='QUALIFICADA ADM ✅';}
+  const icon = vc==='qual'?'✅':vc==='unqual'?'❌':'⚠️';
+
+  let html = text
+    .replace(/\*\*(.+?)\*\*/g,'<strong style="color:var(--text)">$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/^#{1,3}\s+(.+)$/gm,'<div style="font-weight:600;color:var(--text);margin:10px 0 3px;font-size:11px;">$1</div>')
+    .replace(/^[-•]\s+(.+)$/gm,'<div style="display:flex;gap:5px;padding:2px 0;"><span style="color:var(--green);flex-shrink:0">▸</span><span>$1</span></div>')
+    .replace(/^\d+\.\s+(.+)$/gm,'<div style="display:flex;gap:5px;padding:3px 0;"><span style="color:var(--green);flex-shrink:0;font-size:10px;padding-top:2px">●</span><span>$1</span></div>')
+    .replace(/\n\n+/g,'<br>')
+    .replace(/\n/g,'<br>');
+
+  return `<div class="rcard">
+    <div class="rh ${vc}">${icon} Análise do Lead <span class="rbadge ${bc}">${vl}</span></div>
+    <div class="rbody">${html}</div>
+  </div>`;
+}
+</script>
+</body>
+</html>
